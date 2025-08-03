@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dons Crypto Non-Custodial avec WalletConnect</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root {
+      --radius: 14px;
+      --shadow: 0 20px 60px rgba(0,0,0,0.2);
+      font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background: linear-gradient(135deg,#0f1f36 0%,#1f3a6a 60%);
+      color:#e8eef7;
+    }
+    *{box-sizing:border-box;}
+    body {
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:1rem;
+    }
+    .wrapper {
+      width:100%;
+      max-width:1024px;
+      display:grid;
+      gap:1.5rem;
+      grid-template-columns:1fr 1fr;
+      padding:2rem;
+      background:#1f2f54;
+      border-radius:16px;
+      box-shadow:var(--shadow);
+    }
+    h1 { margin:0; font-size:2rem; }
+    .sub { font-size:0.9rem; color:#b8c7e0; }
+    .card {
+      background: linear-gradient(135deg,#1f3f75,#11284f);
+      border-radius:12px;
+      padding:1.2rem;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      position:relative;
+    }
+    .title {
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:700;
+      font-size:1.2rem;
+    }
+    .address-box {
+      background: rgba(255,255,255,0.05);
+      padding:10px 14px;
+      border-radius:8px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:6px;
+      font-size:0.85rem;
+    }
+    code { background: rgba(255,255,255,0.08); padding:4px 8px; border-radius:5px; }
+    .controls { display:flex; gap:12px; flex-wrap:wrap; margin-top:4px; }
+    .input { flex:1; min-width:160px; }
+    .amount { width:100%; padding:10px 14px; border:none; border-radius:8px; font-size:1rem; background:#0f2a5f; color:#fff; outline:none; }
+    .select { padding:10px 12px; border-radius:8px; background:#0f2a5f; color:#fff; border:none; font-size:0.9rem; }
+    .btn { padding:12px 16px; border:none; border-radius:10px; cursor:pointer; font-weight:600; display:inline-flex; gap:6px; align-items:center; transition:filter .2s; }
+    .primary { background:#5ac8fa; color:#0f2035; }
+    .secondary { background:rgba(255,255,255,0.08); color:#e8eef7; }
+    .btn:hover { filter:brightness(1.08); }
+    .qr { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; align-items:center; }
+    .qr canvas { background:#0f203f; border-radius:10px; }
+    .status { font-size:0.85rem; margin-top:4px; }
+    .notice { grid-column:1/-1; background: rgba(90,200,250,0.12); padding:14px; border-radius:10px; font-size:0.85rem; }
+    .footer { grid-column:1/-1; font-size:0.65rem; text-align:center; margin-top:6px; color:#a5b0d0; }
+    .inline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .small { font-size:0.75rem; color:#c0cfe8; }
+    .code-block { background: rgba(0,0,0,0.15); padding:10px; border-radius:6px; overflow-x:auto; font-size:0.75rem; }
+    .logos img { width:32px; height:32px; margin-right:6px; }
+  </style>
+</head>
+<body>
+  <div class="wrapper" aria-label="Page de dons crypto">
+    <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+      <div>
+        <h1>Dons Crypto Anonymes</h1>
+        <div class="sub">Non-custodial. Donateur confirme dans son wallet. BTC, TRX, USDT (TRC20) et USDT ERC-20 via WalletConnect.</div>
+      </div>
+      <div class="logos">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/bitcoin.png" alt="BTC">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/tron.png" alt="TRX">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/tether.png" alt="USDT">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/tether.png" alt="USDT ERC20">
+      </div>
+    </div>
+
+    <!-- Bitcoin -->
+    <div class="card" id="card-btc">
+      <div class="title">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/bitcoin.png" width="28" height="28" alt="Bitcoin"> Bitcoin (BTC)
+      </div>
+      <div class="address-box">
+        <div><strong>Adresse :</strong> <code id="addr-btc">3KTEUPbjkk3BW9cE7NSooaRL9K2wxV3WK4</code></div>
+        <div class="inline">
+          <button class="btn secondary" onclick="copy('addr-btc')">Copier</button>
+          <div class="small">URI : <code>bitcoin:adresse?amount=...</code></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="input">
+          <input type="number" id="amount-btc" class="amount" placeholder="Montant en BTC (ex : 0.001)" step="0.000001" min="0" aria-label="Montant BTC">
+        </div>
+        <div>
+          <button class="btn primary" onclick="startBTC()">Je donne</button>
+        </div>
+      </div>
+      <div class="qr">
+        <div>
+          <canvas id="qr-btc" width="160" height="160"></canvas>
+        </div>
+        <div style="flex:1;">
+          <div id="summary-btc">Prépare ton don en BTC.</div>
+          <div class="status" id="status-btc">Aucun don en cours.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRX & USDT TRC20 -->
+    <div class="card" id="card-trx">
+      <div class="title">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/tron.png" width="28" height="28" alt="Tron"> Tron (TRX) &amp; USDT (TRC20)
+      </div>
+      <div class="address-box">
+        <div><strong>Adresse :</strong> <code id="addr-tron">TMbYvAcLqwrsF3U35aUYCYiWcBVMyu3Hot</code></div>
+        <div class="inline">
+          <button class="btn secondary" onclick="copy('addr-tron')">Copier</button>
+          <div class="small">TRX via URI tron:, USDT TRC20 instruction manuelle.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="input" style="flex:2;">
+          <input type="number" id="amount-trx" class="amount" placeholder="Montant (ex: 10)" step="0.1" min="0" aria-label="Montant TRX/USDT">
+        </div>
+        <div>
+          <select id="token-trx" class="select" aria-label="Choix token">
+            <option value="trx">TRX</option>
+            <option value="usdt">USDT (TRC20)</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn primary" onclick="startTRX()">Je donne</button>
+        </div>
+      </div>
+      <div class="qr">
+        <div>
+          <canvas id="qr-trx" width="160" height="160"></canvas>
+        </div>
+        <div style="flex:1;">
+          <div id="summary-trx">Prépare ton don en TRX ou USDT.</div>
+          <div class="status" id="status-trx">Aucun don en cours.</div>
+        </div>
+      </div>
+      <div id="usdt-trc20-instruction" style="display:none; margin-top:8px;">
+        <div class="small">
+          Pour envoyer <strong>USDT (TRC20)</strong>, copie la ligne ci-dessous et colle-la dans un wallet compatible (ex: TronLink).  
+        </div>
+        <div class="code-block" id="usdt-trc20-code">
+          // Envoyer X USDT (TRC20) à l'adresse : TExampleTronAddress1234567890123456
+        </div>
+      </div>
+    </div>
+
+    <!-- USDT ERC-20 via WalletConnect -->
+    <div class="card" id="card-usdt-erc20" style="grid-column:1/-1;">
+      <div class="title">
+        <img src="https://cdn.jsdelivr.net/gh/atomiclabs/cryptocurrency-icons@master/128/color/tether.png" width="28" height="28" alt="USDT"> USDT (ERC-20 via WalletConnect)
+      </div>
+      <div class="address-box">
+        <div><strong>Adresse de réception (Ethereum) :</strong> <code id="addr-eth">0x6e2d1a092b8d81a313a2744bab2b0059854163d2</code></div>
+        <div class="inline">
+          <button class="btn secondary" onclick="copy('addr-eth')">Copier</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="input">
+          <input type="number" id="amount-usdt" class="amount" placeholder="Montant en USDT" step="0.01" min="0" aria-label="Montant USDT ERC20">
+        </div>
+        <div>
+          <button class="btn primary" onclick="connectWallet()">Connecter Wallet</button>
+        </div>
+        <div>
+          <button class="btn primary" id="send-usdt-btn" onclick="sendUSDT()" disabled>Je donne USDT</button>
+        </div>
+      </div>
+      <div class="status" id="status-usdt">Wallet non connecté.</div>
+    </div>
+
+    <div class="notice">
+      Ce site est non-custodial. Aucune clé privée n’est ici. Le donateur doit confirmer chaque transaction dans son propre wallet. Pour USDT ERC-20 on utilise WalletConnect ; sur desktop un QR apparaîtra, sur mobile le wallet s’ouvre. Pour TRX/USDT TRC20, les deep links sont limités donc USDT TRC20 nécessite une copie manuelle de l’instruction si le wallet ne supporte pas directement le lien.
+    </div>
+
+    <div class="footer">
+      © 2025 • Dons Crypto Anonymes • Ne partage jamais ta clé privée. Vérifie toujours l’adresse avant d’envoyer. Transactions irréversibles.
+    </div>
+  </div>
+
+  <!-- Librairies -->
+  <script src="https://cdn.jsdelivr.net/npm/@walletconnect/web3-provider@1.8.0/dist/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qriously/4.0.2/qriously.min.js" integrity="sha512-+xDqI8N4F6l9KzE2wP3lO7+7k9YxVQpSfJ5I/XDszp6x+U/kiqHnGG8qZxMytPZ/oo0ioqktgTk2dS8lyPdL6w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    // --------- BTC / TRX setup ----------
+    const addrBTC = document.getElementById('addr-btc').textContent.trim();
+    const addrTron = document.getElementById('addr-tron').textContent.trim();
+
+    // QR initial
+    const qrBtc = new QRious({ element: document.getElementById('qr-btc'), value: `bitcoin:${addrBTC}`, size: 160 });
+    const qrTrx = new QRious({ element: document.getElementById('qr-trx'), value: `tron:${addrTron}`, size: 160 });
+
+    function copy(id) {
+      const txt = document.getElementById(id).textContent.trim();
+      navigator.clipboard.writeText(txt);
+      alert('Copié : ' + txt);
+    }
+
+    function startBTC() {
+      const amt = document.getElementById('amount-btc').value;
+      if (!amt || parseFloat(amt) <= 0) {
+        alert('Entre un montant valide en BTC');
+        return;
+      }
+      const uri = `bitcoin:${addrBTC}?amount=${amt}`;
+      document.getElementById('summary-btc').textContent = `Préparation : ${amt} BTC → ${addrBTC}`;
+      document.getElementById('status-btc').textContent = 'Ouverture du wallet...';
+      qrBtc.value = uri;
+      window.location.href = uri;
+      setTimeout(() => {
+        document.getElementById('status-btc').textContent = 'Si rien ne s’est ouvert, scanne le QR ou copie l’URI : ' + uri;
+      }, 1000);
+    }
+
+    function startTRX() {
+      const amt = document.getElementById('amount-trx').value;
+      const token = document.getElementById('token-trx').value;
+      if (!amt || parseFloat(amt) <= 0) {
+        alert('Entre un montant valide');
+        return;
+      }
+      if (token === 'trx') {
+        const uri = `tron:${addrTron}?amount=${amt}`;
+        document.getElementById('summary-trx').textContent = `Préparation : ${amt} TRX → ${addrTron}`;
+        document.getElementById('status-trx').textContent = 'Ouverture du wallet...';
+        qrTrx.value = uri;
+        window.location.href = uri;
+        setTimeout(() => {
+          document.getElementById('status-trx').textContent = 'Si rien ne s’est ouvert, scanne le QR ou copie l’URI : ' + uri;
+        }, 1000);
+        document.getElementById('usdt-trc20-instruction').style.display = 'none';
+      } else {
+        document.getElementById('summary-trx').textContent = `Préparation : ${amt} USDT (TRC20) → ${addrTron}`;
+        document.getElementById('status-trx').textContent = 'Instruction affichée ci-dessous.';
+        document.getElementById('usdt-trc20-instruction').style.display = 'block';
+        document.getElementById('usdt-trc20-code').textContent = `Envoyer ${amt} USDT (TRC20) à l'adresse : ${addrTron}`;
+        qrTrx.value = `tron:${addrTron}`;
+      }
+    }
+
+    // --------- WalletConnect / USDT ERC20 ----------
+    let web3;
+    let provider;
+    let userAddress;
+    const USDT_CONTRACT_ADDRESS = "0xdAC17F958D2ee523a2206206994597C13D831ec7"; // mainnet USDT ERC-20
+    const RECEIVER_ETH = document.getElementById('addr-eth').textContent.trim();
+
+    const ERC20_ABI = [
+      {
+        "constant": false,
+        "inputs": [
+          { "name": "_to", "type": "address" },
+          { "name": "_value", "type": "uint256" }
+        ],
+        "name": "transfer",
+        "outputs": [{ "name": "", "type": "bool" }],
+        "type": "function"
+      }
+    ];
+
+    async function connectWallet() {
+      document.getElementById('status-usdt').textContent = 'Connexion en cours...';
+      provider = new window.WalletConnectProvider.default({
+        rpc: {
+          1: "https://cloudflare-eth.com"
+        },
+        chainId: 1
+      });
+
+      try {
+        await provider.enable();
+      } catch (e) {
+        document.getElementById('status-usdt').textContent = 'Connexion annulée.'; 
+        console.error(e);
+        return;
+      }
+
+      web3 = new Web3(provider);
+      const accounts = await web3.eth.getAccounts();
+      userAddress = accounts[0];
+      const shortened = `${userAddress.slice(0,6)}...${userAddress.slice(-4)}`;
+      document.getElementById('status-usdt').textContent = `Wallet connecté : ${shortened}`;
+      document.getElementById('send-usdt-btn').disabled = false;
+    }
+
+    async function sendUSDT() {
+      const amt = document.getElementById('amount-usdt').value;
+      if (!amt || parseFloat(amt) <= 0) {
+        alert('Entre un montant valide en USDT');
+        return;
+      }
+      if (!web3 || !userAddress) {
+        alert('Connecte ton wallet d’abord');
+        return;
+      }
+      document.getElementById('status-usdt').textContent = 'Préparation de la transaction...';
+      // USDT a 6 décimales
+      const decimals = 6;
+      const value = BigInt(Math.round(parseFloat(amt) * (10 ** decimals))).toString();
+
+      const contract = new web3.eth.Contract(ERC20_ABI, USDT_CONTRACT_ADDRESS);
+      try {
+        const tx = await contract.methods.transfer(RECEIVER_ETH, value).send({ from: userAddress });
+        document.getElementById('status-usdt').textContent = `Don envoyé ! TxHash: ${tx.transactionHash}`;
+        // Optionnel : redirection
+        // window.location.href = 'merci.html';
+      } catch (err) {
+        console.error(err);
+        document.getElementById('status-usdt').textContent = 'Erreur envoi USDT (voir console).';
+      }
+    }
+  </script>
+</body>
+</html>
